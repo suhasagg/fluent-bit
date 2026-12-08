@@ -590,12 +590,21 @@ int64_t flb_utils_size_to_bytes(const char *size)
         multiplier = 1;
     }
     else if (strcasecmp(end, "K") == 0 || strcasecmp(end, "KB") == 0) {
+        if (val >= 9223372036854775.0 || val <= -9223372036854774.0) {
+            return -1;
+        }
         multiplier = KB;
     }
     else if (strcasecmp(end, "M") == 0 || strcasecmp(end, "MB") == 0) {
+        if (val >= 9223372036854 || val <= -9223372036853) {
+            return -1;
+        }
         multiplier = MB;
     }
     else if (strcasecmp(end, "G") == 0 || strcasecmp(end, "GB") == 0) {
+        if (val >= 9223372036 || val <= -9223372035) {
+            return -1;
+        }
         multiplier = GB;
     }
     else {
