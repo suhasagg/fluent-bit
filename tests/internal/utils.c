@@ -1011,6 +1011,13 @@ struct size_to_bytes_check {
 };
 
 struct size_to_bytes_check size_to_bytes_checks[] = {
+    {"1.2.3MB", -1},
+    {"12oops3", -1},
+    {"1.5MB", 1500000},
+    {"100", 100},
+    {"false", 0},
+    {"1e100", -1},
+    {"nan", -1},
     {"922337.63", 922337},
     {"2K",2000},
     {"5.7263K", 5726},
