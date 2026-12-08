@@ -565,12 +565,9 @@ int flb_utils_pipe_byte_consume(flb_pipefd_t fd)
 
 int64_t flb_utils_size_to_bytes(const char *size)
 {
-    int i;
-    int len;
-    int plen = 0;
     double val;
-    char c;
-    char tmp[3] = {0};
+    char *end;
+    int64_t multiplier;
     int64_t KB = 1000;
     int64_t MB = 1000 * KB;
     int64_t GB = 1000 * MB;
@@ -583,67 +580,33 @@ int64_t flb_utils_size_to_bytes(const char *size)
         return 0;
     }
 
-    len = strlen(size);
-    val = atof(size);
-
-    if (len == 0) {
+    errno = 0;
+    val = strtod(size, &end);
+    if (end == size || errno == ERANGE || !isfinite(val)) {
         return -1;
     }
 
-    for (i = len - 1; i > 0; i--) {
-        if (isdigit(size[i])) {
-            break;
-        }
-        else {
-            plen++;
-        }
+    if (*end == '\0') {
+        multiplier = 1;
     }
-
-    if (plen == 0) {
-        return (int64_t)val;
+    else if (strcasecmp(end, "K") == 0 || strcasecmp(end, "KB") == 0) {
+        multiplier = KB;
     }
-    else if (plen > 2) {
-        return -1;
+    else if (strcasecmp(end, "M") == 0 || strcasecmp(end, "MB") == 0) {
+        multiplier = MB;
     }
-
-    for (i = 0; i < plen; i++) {
-        c = size[(len - plen) + i];
-        tmp[i] = toupper(c);
-    }
-
-    if (plen == 2) {
-        if (tmp[1] != 'B') {
-            return -1;
-        }
-    }
-
-    if (tmp[0] == 'K') {
-        /* set upper bound (2**64/KB)/2 to avoid overflows */
-        if (val >= 9223372036854775.0 || val <= -9223372036854774.0)
-        {
-            return -1;
-        }
-        return (int64_t)(val * KB);
-    }
-    else if (tmp[0] == 'M') {
-        /* set upper bound (2**64/MB)/2 to avoid overflows */
-        if (val >= 9223372036854 || val <= -9223372036853) {
-            return -1;
-        }
-        return (int64_t)(val * MB);
-    }
-    else if (tmp[0] == 'G') {
-        /* set upper bound (2**64/GB)/2 to avoid overflows */
-        if (val >= 9223372036 || val <= -9223372035) {
-            return -1;
-        }
-        return (int64_t)(val * GB);
+    else if (strcasecmp(end, "G") == 0 || strcasecmp(end, "GB") == 0) {
+        multiplier = GB;
     }
     else {
         return -1;
     }
 
-    return (int64_t)val;
+    val *= multiplier;
+    if (val < -9223372036854775808.0 || val >= 9223372036854775808.0) {
+        return -1;
+    }
+    return (int64_t) val;
 }
 
 int64_t flb_utils_size_to_binary_bytes(const char *size)
